@@ -1,6 +1,7 @@
 package com.coolstuff.sand.core;
 
 import com.coolstuff.sand.core.rules.Rule;
+import com.coolstuff.sand.core.rules.OilRule;
 import com.coolstuff.sand.core.rules.SandRule;
 import com.coolstuff.sand.core.rules.WaterRule;
 import java.util.Arrays;
@@ -23,6 +24,7 @@ public final class Grid {
     static {
         RULES.put(Cell.SAND, new SandRule());
         RULES.put(Cell.WATER, new WaterRule());
+        RULES.put(Cell.OIL, new OilRule());
     }
 
     public Grid(int width, int height) {
