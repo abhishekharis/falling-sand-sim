@@ -21,6 +21,9 @@ public final class Grid {
     private final int[] fuel;
     /** Cells written this step(); null outside step(). Destination-based "already moved" tracking. */
     private boolean[] written;
+    /** Cells (and neighbors of cells) mutated since the last step(); consumed by the next step(). */
+    private boolean[] pending;
+    private boolean[] active;
 
     /** Default fuel seeded when FIRE is placed via set(). */
     public static final int FIRE_FUEL = 30;
@@ -43,6 +46,8 @@ public final class Grid {
         this.height = height;
         this.cells = new Cell[width * height];
         this.fuel = new int[width * height];
+        this.pending = new boolean[width * height];
+        this.active = new boolean[width * height];
         Arrays.fill(cells, Cell.EMPTY);
     }
 
@@ -53,6 +58,7 @@ public final class Grid {
     public void set(int x, int y, Cell c) {
         int i = index(x, y);
         cells[i] = c;
+        activate(x, y);
         fuel[i] = c == Cell.FIRE ? FIRE_FUEL : c == Cell.SMOKE ? SMOKE_LIFESPAN : 0;
         if (written != null) {
             written[i] = true;
@@ -66,6 +72,8 @@ public final class Grid {
         Cell c = cells[a];
         cells[a] = cells[b];
         cells[b] = c;
+        activate(x1, y1);
+        activate(x2, y2);
         int f = fuel[a];
         fuel[a] = fuel[b];
         fuel[b] = f;
@@ -88,8 +96,24 @@ public final class Grid {
         return fuel[i];
     }
 
-    /** Advance one tick: scan bottom-to-top, skipping cells written earlier in this same tick. */
+    /** Marks a cell and its 8 neighbors to be considered on the next step(). */
+    private void activate(int x, int y) {
+        for (int ny = Math.max(0, y - 1); ny <= Math.min(height - 1, y + 1); ny++) {
+            for (int nx = Math.max(0, x - 1); nx <= Math.min(width - 1, x + 1); nx++) {
+                pending[ny * width + nx] = true;
+            }
+        }
+    }
+
+    /**
+     * Advance one tick: scan bottom-to-top, skipping cells written earlier in this same tick and
+     * cells not active (nothing changed in their neighborhood). FIRE/SMOKE stay active (timers).
+     */
     public void step() {
+        boolean[] tmp = active;
+        active = pending;
+        pending = tmp;
+        Arrays.fill(pending, false);
         written = new boolean[cells.length];
         try {
             ThreadLocalRandom rnd = ThreadLocalRandom.current();
@@ -97,12 +121,17 @@ public final class Grid {
                 boolean ltr = rnd.nextBoolean();
                 for (int i = 0; i < width; i++) {
                     int x = ltr ? i : width - 1 - i;
-                    if (written[y * width + x]) {
+                    int idx = y * width + x;
+                    if (!active[idx] || written[idx]) {
                         continue;
                     }
-                    Rule rule = RULES.get(cells[y * width + x]);
+                    Cell c = cells[idx];
+                    Rule rule = RULES.get(c);
                     if (rule != null) {
                         rule.apply(this, x, y);
+                        if (c == Cell.FIRE || c == Cell.SMOKE) {
+                            pending[idx] = true;
+                        }
                     }
                 }
             }
