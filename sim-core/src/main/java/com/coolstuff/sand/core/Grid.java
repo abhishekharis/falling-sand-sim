@@ -2,6 +2,7 @@ package com.coolstuff.sand.core;
 
 import com.coolstuff.sand.core.rules.Rule;
 import com.coolstuff.sand.core.rules.SandRule;
+import com.coolstuff.sand.core.rules.WaterRule;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
@@ -21,6 +22,7 @@ public final class Grid {
 
     static {
         RULES.put(Cell.SAND, new SandRule());
+        RULES.put(Cell.WATER, new WaterRule());
     }
 
     public Grid(int width, int height) {
