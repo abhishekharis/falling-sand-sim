@@ -13,9 +13,7 @@ public final class OilRule implements Rule {
             return true;
         }
         if (y > 0 && grid.get(x, y - 1) == Cell.WATER) {
-            Cell above = grid.get(x, y - 1);
-            grid.set(x, y - 1, grid.get(x, y));
-            grid.set(x, y, above);
+            grid.swap(x, y, x, y - 1);
             return true;
         }
         return false;

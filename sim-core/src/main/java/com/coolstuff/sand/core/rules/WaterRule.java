@@ -17,8 +17,7 @@ public final class WaterRule implements Rule {
         for (int dx : new int[] {first, -first}) {
             int nx = x + dx;
             if (grid.inBounds(nx, y) && grid.get(nx, y) == Cell.EMPTY) {
-                grid.set(nx, y, grid.get(x, y));
-                grid.set(x, y, Cell.EMPTY);
+                grid.swap(x, y, nx, y);
                 return true;
             }
         }

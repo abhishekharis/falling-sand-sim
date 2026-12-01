@@ -1,8 +1,10 @@
 package com.coolstuff.sand.core;
 
 import com.coolstuff.sand.core.rules.Rule;
+import com.coolstuff.sand.core.rules.FireRule;
 import com.coolstuff.sand.core.rules.OilRule;
 import com.coolstuff.sand.core.rules.SandRule;
+import com.coolstuff.sand.core.rules.SmokeRule;
 import com.coolstuff.sand.core.rules.WaterRule;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -15,8 +17,15 @@ public final class Grid {
     private final int width;
     private final int height;
     private final Cell[] cells;
+    /** Per-cell fuel (FIRE) / lifespan (SMOKE) in ticks; travels with the cell on swap(). */
+    private final int[] fuel;
     /** Cells written this step(); null outside step(). Destination-based "already moved" tracking. */
     private boolean[] written;
+
+    /** Default fuel seeded when FIRE is placed via set(). */
+    public static final int FIRE_FUEL = 30;
+    /** Default lifespan seeded when SMOKE is placed via set(). */
+    public static final int SMOKE_LIFESPAN = 40;
 
     /** Cell type -> Rule dispatch. Later tasks add one entry each. */
     private static final Map<Cell, Rule> RULES = new EnumMap<>(Cell.class);
@@ -25,12 +34,15 @@ public final class Grid {
         RULES.put(Cell.SAND, new SandRule());
         RULES.put(Cell.WATER, new WaterRule());
         RULES.put(Cell.OIL, new OilRule());
+        RULES.put(Cell.FIRE, new FireRule());
+        RULES.put(Cell.SMOKE, new SmokeRule());
     }
 
     public Grid(int width, int height) {
         this.width = width;
         this.height = height;
         this.cells = new Cell[width * height];
+        this.fuel = new int[width * height];
         Arrays.fill(cells, Cell.EMPTY);
     }
 
@@ -41,9 +53,39 @@ public final class Grid {
     public void set(int x, int y, Cell c) {
         int i = index(x, y);
         cells[i] = c;
+        fuel[i] = c == Cell.FIRE ? FIRE_FUEL : c == Cell.SMOKE ? SMOKE_LIFESPAN : 0;
         if (written != null) {
             written[i] = true;
         }
+    }
+
+    /** Swap two cells together with their fuel values; marks both written this step. */
+    public void swap(int x1, int y1, int x2, int y2) {
+        int a = index(x1, y1);
+        int b = index(x2, y2);
+        Cell c = cells[a];
+        cells[a] = cells[b];
+        cells[b] = c;
+        int f = fuel[a];
+        fuel[a] = fuel[b];
+        fuel[b] = f;
+        if (written != null) {
+            written[a] = true;
+            written[b] = true;
+        }
+    }
+
+    public void setFuel(int x, int y, int ticks) {
+        fuel[index(x, y)] = ticks;
+    }
+
+    /** Decrements (not below zero) and returns the new fuel value. */
+    public int decrementFuel(int x, int y) {
+        int i = index(x, y);
+        if (fuel[i] > 0) {
+            fuel[i]--;
+        }
+        return fuel[i];
     }
 
     /** Advance one tick: scan bottom-to-top, skipping cells written earlier in this same tick. */

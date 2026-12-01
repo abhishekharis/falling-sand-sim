@@ -25,8 +25,7 @@ public final class SandRule implements Rule {
     }
 
     private static boolean move(Grid grid, int x, int y, int nx, int ny) {
-        grid.set(nx, ny, grid.get(x, y));
-        grid.set(x, y, Cell.EMPTY);
+        grid.swap(x, y, nx, ny);
         return true;
     }
 }
