@@ -2,6 +2,7 @@ package com.coolstuff.sand.api;
 
 import com.coolstuff.sand.api.dto.PlaceParticleRequest;
 import com.coolstuff.sand.core.Cell;
+import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,7 +24,10 @@ public class SimController {
 
     @PostMapping("/particles")
     public ResponseEntity<Void> place(@RequestBody PlaceParticleRequest req) {
-        Cell type = Cell.valueOf(req.type() == null ? "" : req.type().toUpperCase());
+        if (req.x() == null || req.y() == null) {
+            throw new IllegalArgumentException("x and y are required");
+        }
+        Cell type = Cell.valueOf(req.type() == null ? "" : req.type().toUpperCase(Locale.ROOT));
         service.placeRequest(req.x(), req.y(), type);
         return ResponseEntity.noContent().build();
     }

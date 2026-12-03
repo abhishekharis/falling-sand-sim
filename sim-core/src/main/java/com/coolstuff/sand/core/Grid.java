@@ -42,12 +42,21 @@ public final class Grid {
     }
 
     public Grid(int width, int height) {
+        if (width < 1 || height < 1) {
+            throw new IllegalArgumentException("Grid dimensions must be at least 1x1, got " + width + "x" + height);
+        }
+        int size;
+        try {
+            size = Math.multiplyExact(width, height);
+        } catch (ArithmeticException e) {
+            throw new IllegalArgumentException("Grid " + width + "x" + height + " has too many cells", e);
+        }
         this.width = width;
         this.height = height;
-        this.cells = new Cell[width * height];
-        this.fuel = new int[width * height];
-        this.pending = new boolean[width * height];
-        this.active = new boolean[width * height];
+        this.cells = new Cell[size];
+        this.fuel = new int[size];
+        this.pending = new boolean[size];
+        this.active = new boolean[size];
         Arrays.fill(cells, Cell.EMPTY);
     }
 
@@ -96,11 +105,19 @@ public final class Grid {
         return fuel[i];
     }
 
-    /** Marks a cell and its 8 neighbors to be considered on the next step(). */
+    /**
+     * Marks a cell and its 8 neighbors to be considered on the next step(). During step() they are also
+     * activated for the rest of the current step, so a cell whose support just moved away is still processed
+     * this tick (as a full scan would), instead of one tick late.
+     */
     private void activate(int x, int y) {
         for (int ny = Math.max(0, y - 1); ny <= Math.min(height - 1, y + 1); ny++) {
             for (int nx = Math.max(0, x - 1); nx <= Math.min(width - 1, x + 1); nx++) {
-                pending[ny * width + nx] = true;
+                int i = ny * width + nx;
+                pending[i] = true;
+                if (written != null) {
+                    active[i] = true;
+                }
             }
         }
     }

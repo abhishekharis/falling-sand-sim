@@ -38,6 +38,29 @@ class GridPerformanceTest {
         assertEquals(Cell.SAND, grid.get(0, 2));
     }
 
+    @Test
+    void restingBlockFallsAsOneContiguousBlockWhenSupportRemoved() {
+        // A 3-wide, 4-tall sand block resting on a full-width stone shelf at row 4.
+        Grid grid = new Grid(3, 12);
+        for (int y = 0; y < 4; y++) {
+            for (int x = 0; x < 3; x++) grid.set(x, y, Cell.SAND);
+        }
+        for (int x = 0; x < 3; x++) grid.set(x, 4, Cell.STONE);
+        for (int i = 0; i < 5; i++) grid.step(); // settles and goes idle
+        for (int x = 0; x < 3; x++) grid.set(x, 4, Cell.EMPTY); // remove the support
+        for (int tick = 1; tick <= 8; tick++) {
+            grid.step();
+            // Same as a full scan: every row of the block drops together, so after `tick` ticks the block
+            // occupies rows tick..tick+3 with no gaps (not a dotted s.s.s.s stream).
+            for (int y = 0; y < 12; y++) {
+                Cell expected = y >= tick && y < tick + 4 ? Cell.SAND : Cell.EMPTY;
+                for (int x = 0; x < 3; x++) {
+                    assertEquals(expected, grid.get(x, y), "after tick " + tick + " at (" + x + "," + y + ")");
+                }
+            }
+        }
+    }
+
     private static boolean avgTickOk(double avgMs) {
         return avgMs < 16;
     }
