@@ -4,13 +4,15 @@ import com.coolstuff.sand.core.Cell;
 import com.coolstuff.sand.core.Grid;
 import java.util.concurrent.ThreadLocalRandom;
 
-/** Falls like sand; when blocked down and diagonally, spreads one cell sideways. */
+/**
+ * Falls like sand, sinking only through less dense cells (so water sinks below oil, and oil, which reuses
+ * this rule, falls only into empty space); when blocked down and diagonally, spreads one cell sideways
+ * into EMPTY.
+ */
 public final class WaterRule implements Rule {
-    private final SandRule fall = new SandRule();
-
     @Override
     public boolean apply(Grid grid, int x, int y) {
-        if (fall.apply(grid, x, y)) {
+        if (SandRule.fall(grid, x, y, grid.get(x, y))) {
             return true;
         }
         int first = ThreadLocalRandom.current().nextBoolean() ? -1 : 1;
