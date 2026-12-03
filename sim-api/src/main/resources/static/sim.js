@@ -17,8 +17,13 @@ function paint(frame) {
 }
 
 const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-const ws = new WebSocket(`${proto}://${location.host}/ws/grid`);
-ws.onmessage = e => paint(JSON.parse(e.data));
+function connect() {
+  const ws = new WebSocket(`${proto}://${location.host}/ws/grid`);
+  ws.onmessage = e => paint(JSON.parse(e.data));
+  // The server closes viewers that fall too far behind; come back after a second.
+  ws.onclose = () => setTimeout(connect, 1000);
+}
+connect();
 fetch('/api/grid').then(r => r.json()).then(paint);
 
 function place(e) {
